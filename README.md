@@ -164,3 +164,7 @@ Select REBUILT in New batch or run `target/release/frcsim games/2026.game 400 42
 ### Strategy lab
 
 Run `python3 ui.py` and select **2026 · Strategy lab** for variable hoppers, shared fuel, passing and evolved alliance policies. See the [experiment and reproduction guide](strategy/REBUILT.md).
+
+## License
+
+FRC Strategy Lab is licensed under the [MIT License](LICENSE).
