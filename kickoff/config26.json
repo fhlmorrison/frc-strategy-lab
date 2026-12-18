@@ -1,0 +1,23 @@
+{
+  "scenarios": {
+    "Nominal": {},
+    "Lower accuracy": {
+      "quality": -0.12
+    },
+    "Slower pickup": {
+      "intake": 0.6
+    },
+    "Slower scoring": {
+      "scoring": 0.6
+    },
+    "Harder finish": {
+      "finish": -0.25
+    },
+    "Slower drive": {
+      "speed": 0.75
+    },
+    "Michigan pace": {
+      "delay": 4.0
+    }
+  }
+}

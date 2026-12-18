@@ -1,0 +1,16 @@
+# Hypothetical team packaging and simultaneous current allowances after base.
+resource liters 36
+resource amps 75
+uses FastFuel liters 9
+uses FastFuel amps 40
+uses AutoClimb liters 6
+uses AutoClimb amps 15
+uses Tower1 liters 6
+uses Tower1 amps 20
+uses Tower2 liters 10
+uses Tower2 amps 30
+uses Tower3 liters 14
+uses Tower3 amps 40
+uses Hopper liters 18
+uses Intake liters 8
+uses Intake amps 30

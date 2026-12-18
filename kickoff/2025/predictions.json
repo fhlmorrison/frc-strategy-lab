@@ -1,0 +1,313 @@
+{
+  "choice": "L2+Deep+SecondAuto",
+  "limits": {
+    "hours": 120,
+    "parts": 800,
+    "mechanical": 75,
+    "software": 35,
+    "test": 35,
+    "kg": 12
+  },
+  "usage": {
+    "hours": 120.0,
+    "parts": 640.0,
+    "mechanical": 60.25,
+    "software": 27.5,
+    "test": 32.25,
+    "kg": 7.0
+  },
+  "feasible": 27,
+  "worst": 0.08000000000000007,
+  "scenarios": [
+    {
+      "name": "Nominal",
+      "winner": "L2+Deep+SecondAuto",
+      "rp": 2.67,
+      "loss": 0.0,
+      "gain": 0.83,
+      "error": 0.24769551526587694
+    },
+    {
+      "name": "Lower accuracy",
+      "winner": "L2+Deep+SecondAuto",
+      "rp": 2.67,
+      "loss": 0.0,
+      "gain": 0.98,
+      "error": 0.2714998253250177
+    },
+    {
+      "name": "Slower pickup",
+      "winner": "L2+Deep+SecondAuto",
+      "rp": 2.68,
+      "loss": 0.0,
+      "gain": 0.78,
+      "error": 0.27377707070615764
+    },
+    {
+      "name": "Slower scoring",
+      "winner": "L2+Deep+SecondAuto",
+      "rp": 2.67,
+      "loss": 0.0,
+      "gain": 0.65,
+      "error": 0.26336708644441925
+    },
+    {
+      "name": "Harder finish",
+      "winner": "L2+Processor+Shallow+SecondAuto",
+      "rp": 2.31,
+      "loss": 0.08000000000000007,
+      "gain": 0.39,
+      "error": 0.18666051505015163
+    },
+    {
+      "name": "Slower drive",
+      "winner": "L2+Deep+SecondAuto",
+      "rp": 2.56,
+      "loss": 0.0,
+      "gain": 0.62,
+      "error": 0.23928903447546862
+    }
+  ],
+  "capabilities": [
+    {
+      "name": "Deep",
+      "min": 0.0,
+      "max": 0.19999999999999973,
+      "mean": 0.13000000000000003
+    },
+    {
+      "name": "L2",
+      "min": 0.06000000000000005,
+      "max": 0.16999999999999993,
+      "mean": 0.10833333333333339
+    },
+    {
+      "name": "SecondAuto",
+      "min": 0.06000000000000005,
+      "max": 0.16999999999999993,
+      "mean": 0.10500000000000005
+    },
+    {
+      "name": "Processor",
+      "min": 0.0,
+      "max": 0.07000000000000028,
+      "mean": 0.011666666666666714
+    },
+    {
+      "name": "Shallow",
+      "min": 0.0,
+      "max": 0.040000000000000036,
+      "mean": 0.006666666666666672
+    },
+    {
+      "name": "L3",
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+    },
+    {
+      "name": "Net",
+      "min": 0.0,
+      "max": 0.0,
+      "mean": 0.0
+    }
+  ],
+  "scores": {
+    "Nominal": {
+      "Base": 1.84,
+      "L2": 2.16,
+      "L2+L3": 2.26,
+      "Processor": 2.17,
+      "L2+Processor": 2.19,
+      "L2+L3+Processor": 2.24,
+      "Net": 2.05,
+      "Shallow": 2.22,
+      "L2+Shallow": 2.28,
+      "L2+L3+Shallow": 2.35,
+      "Processor+Shallow": 2.34,
+      "L2+Processor+Shallow": 2.4,
+      "Deep": 2.36,
+      "L2+Deep": 2.48,
+      "Processor+Deep": 2.55,
+      "SecondAuto": 1.95,
+      "L2+SecondAuto": 2.24,
+      "L2+L3+SecondAuto": 2.33,
+      "Processor+SecondAuto": 2.23,
+      "L2+Processor+SecondAuto": 2.19,
+      "Shallow+SecondAuto": 2.24,
+      "L2+Shallow+SecondAuto": 2.34,
+      "L2+L3+Shallow+SecondAuto": 2.47,
+      "Processor+Shallow+SecondAuto": 2.3,
+      "L2+Processor+Shallow+SecondAuto": 2.41,
+      "Deep+SecondAuto": 2.52,
+      "L2+Deep+SecondAuto": 2.67
+    },
+    "Lower accuracy": {
+      "Base": 1.69,
+      "L2": 1.99,
+      "L2+L3": 2.17,
+      "Processor": 2.07,
+      "L2+Processor": 2.04,
+      "L2+L3+Processor": 2.07,
+      "Net": 1.83,
+      "Shallow": 2.09,
+      "L2+Shallow": 2.1,
+      "L2+L3+Shallow": 2.36,
+      "Processor+Shallow": 2.18,
+      "L2+Processor+Shallow": 2.23,
+      "Deep": 2.32,
+      "L2+Deep": 2.41,
+      "Processor+Deep": 2.5,
+      "SecondAuto": 1.93,
+      "L2+SecondAuto": 2.11,
+      "L2+L3+SecondAuto": 2.29,
+      "Processor+SecondAuto": 2.13,
+      "L2+Processor+SecondAuto": 2.12,
+      "Shallow+SecondAuto": 2.24,
+      "L2+Shallow+SecondAuto": 2.35,
+      "L2+L3+Shallow+SecondAuto": 2.48,
+      "Processor+Shallow+SecondAuto": 2.32,
+      "L2+Processor+Shallow+SecondAuto": 2.35,
+      "Deep+SecondAuto": 2.5,
+      "L2+Deep+SecondAuto": 2.67
+    },
+    "Slower pickup": {
+      "Base": 1.9,
+      "L2": 2.11,
+      "L2+L3": 2.2,
+      "Processor": 2.17,
+      "L2+Processor": 2.19,
+      "L2+L3+Processor": 2.29,
+      "Net": 2.15,
+      "Shallow": 2.17,
+      "L2+Shallow": 2.28,
+      "L2+L3+Shallow": 2.38,
+      "Processor+Shallow": 2.45,
+      "L2+Processor+Shallow": 2.42,
+      "Deep": 2.42,
+      "L2+Deep": 2.53,
+      "Processor+Deep": 2.62,
+      "SecondAuto": 2.0,
+      "L2+SecondAuto": 2.21,
+      "L2+L3+SecondAuto": 2.39,
+      "Processor+SecondAuto": 2.26,
+      "L2+Processor+SecondAuto": 2.28,
+      "Shallow+SecondAuto": 2.31,
+      "L2+Shallow+SecondAuto": 2.47,
+      "L2+L3+Shallow+SecondAuto": 2.59,
+      "Processor+Shallow+SecondAuto": 2.4,
+      "L2+Processor+Shallow+SecondAuto": 2.55,
+      "Deep+SecondAuto": 2.57,
+      "L2+Deep+SecondAuto": 2.68
+    },
+    "Slower scoring": {
+      "Base": 2.02,
+      "L2": 2.08,
+      "L2+L3": 2.22,
+      "Processor": 2.13,
+      "L2+Processor": 2.15,
+      "L2+L3+Processor": 2.24,
+      "Net": 2.11,
+      "Shallow": 2.14,
+      "L2+Shallow": 2.21,
+      "L2+L3+Shallow": 2.36,
+      "Processor+Shallow": 2.39,
+      "L2+Processor+Shallow": 2.36,
+      "Deep": 2.4,
+      "L2+Deep": 2.46,
+      "Processor+Deep": 2.55,
+      "SecondAuto": 2.03,
+      "L2+SecondAuto": 2.16,
+      "L2+L3+SecondAuto": 2.37,
+      "Processor+SecondAuto": 2.29,
+      "L2+Processor+SecondAuto": 2.31,
+      "Shallow+SecondAuto": 2.14,
+      "L2+Shallow+SecondAuto": 2.27,
+      "L2+L3+Shallow+SecondAuto": 2.51,
+      "Processor+Shallow+SecondAuto": 2.4,
+      "L2+Processor+Shallow+SecondAuto": 2.46,
+      "Deep+SecondAuto": 2.53,
+      "L2+Deep+SecondAuto": 2.67
+    },
+    "Harder finish": {
+      "Base": 1.92,
+      "L2": 2.13,
+      "L2+L3": 2.21,
+      "Processor": 2.21,
+      "L2+Processor": 2.23,
+      "L2+L3+Processor": 2.28,
+      "Net": 2.04,
+      "Shallow": 2.03,
+      "L2+Shallow": 2.08,
+      "L2+L3+Shallow": 2.22,
+      "Processor+Shallow": 2.12,
+      "L2+Processor+Shallow": 2.13,
+      "Deep": 2.21,
+      "L2+Deep": 2.3,
+      "Processor+Deep": 2.32,
+      "SecondAuto": 2.04,
+      "L2+SecondAuto": 2.18,
+      "L2+L3+SecondAuto": 2.31,
+      "Processor+SecondAuto": 2.33,
+      "L2+Processor+SecondAuto": 2.35,
+      "Shallow+SecondAuto": 2.12,
+      "L2+Shallow+SecondAuto": 2.2,
+      "L2+L3+Shallow+SecondAuto": 2.32,
+      "Processor+Shallow+SecondAuto": 2.31,
+      "L2+Processor+Shallow+SecondAuto": 2.39,
+      "Deep+SecondAuto": 2.18,
+      "L2+Deep+SecondAuto": 2.31
+    },
+    "Slower drive": {
+      "Base": 1.94,
+      "L2": 2.06,
+      "L2+L3": 2.14,
+      "Processor": 2.07,
+      "L2+Processor": 2.14,
+      "L2+L3+Processor": 2.26,
+      "Net": 2.08,
+      "Shallow": 2.13,
+      "L2+Shallow": 2.14,
+      "L2+L3+Shallow": 2.2,
+      "Processor+Shallow": 2.26,
+      "L2+Processor+Shallow": 2.3,
+      "Deep": 2.31,
+      "L2+Deep": 2.47,
+      "Processor+Deep": 2.44,
+      "SecondAuto": 1.92,
+      "L2+SecondAuto": 2.1,
+      "L2+L3+SecondAuto": 2.27,
+      "Processor+SecondAuto": 2.15,
+      "L2+Processor+SecondAuto": 2.29,
+      "Shallow+SecondAuto": 2.07,
+      "L2+Shallow+SecondAuto": 2.17,
+      "L2+L3+Shallow+SecondAuto": 2.42,
+      "Processor+Shallow+SecondAuto": 2.37,
+      "L2+Processor+Shallow+SecondAuto": 2.42,
+      "Deep+SecondAuto": 2.36,
+      "L2+Deep+SecondAuto": 2.56
+    }
+  },
+  "seed": 42,
+  "trials": 100,
+  "assumptions": {
+    "Nominal": {},
+    "Lower accuracy": {
+      "quality": -0.12
+    },
+    "Slower pickup": {
+      "intake": 0.6
+    },
+    "Slower scoring": {
+      "scoring": 0.6
+    },
+    "Harder finish": {
+      "finish": -0.25
+    },
+    "Slower drive": {
+      "speed": 0.75
+    }
+  },
+  "season_sha256": "67d05cccc5af089bc9ac9c4284f1b5b9f79d944767f826b88c5f40de90c69a9e",
+  "engine_sha256": "5d562ebe0afec8c609bfc27f2217a96162326030f01a110a14a786c70c6e4aac"
+}

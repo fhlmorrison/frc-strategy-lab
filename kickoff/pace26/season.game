@@ -1,0 +1,88 @@
+# REBUILT strategy experiment. Rates are hypothetical.
+match 20 140 3 1
+pool balls 504
+action fuel 1 1 10000 balls 0 0
+action autoTower 15 0 2 - 0 0
+action idle 0 0 3 - 0 0
+action T1 0 10 3 - 0 0
+action T2 0 20 3 - 0 0
+action T3 0 30 3 - 0 0
+rebuilt 100 360 50
+population
+policy fixed
+robot P10 fuel:2,fuel:2 fuel:2 T3:16:.8
+robot P30 autoTower:7:.8 fuel:2 T2:12:.85
+robot P50 fuel:3 fuel:4 T1:7:.92
+robot P70 fuel:3 fuel:4 idle:1
+robot P90 - fuel:4 idle:1
+field 16.54 8.07 .46
+obstacle 4.6 4 .86
+start balls 3.5 1.6 3.1 4 3.5 6.4
+source balls 2 7.6 1.3 7.6 2.6 7.6 6.7
+target fuel 3.2 2.4 2.9 4 3.2 5.6
+target idle,autoTower,T1,T2,T3 1 2.6 1 4 1 5.4
+face target fuel 48 0 -48
+face target autoTower,T1,T2,T3 180 180 180
+drive P10 .8 .5 4.5 5
+quality P10 .96
+drive P30 .8 .5 4.5 5
+quality P30 .96
+drive P50 .8 .5 4.5 5
+quality P50 .96
+drive P70 .8 .5 4.5 5
+quality P70 .96
+drive P90 .8 .5 4.5 5
+quality P90 .96
+rates P10 9.256 1
+rates P30 16.785 1
+rates P50 26.168 1
+rates P70 39.598 1
+rates P90 64.136 1
+# Tower action, displaced balls, extra fine alignment seconds (illustrative).
+climber autoTower 8 3
+climber T1 8 3
+climber T2 14 4
+climber T3 20 5
+strategy 75 4 0 0 1
+flow P10 55 6 7
+flow P30 42 5 5
+flow P50 32 4 4
+flow P70 24 3 3
+flow P90 16 2 2
+base P50 fuel:3 fuel:4 idle:1
+capability FastFuel 45 350 - - - - -
+capability AutoFuel 25 40 - auto - repeat -
+capability AutoClimb 45 220 - auto - autoTower:7:.8 -
+capability Tower1 25 170 - climb - - T1:7:.92
+capability Tower2 45 300 - climb - - T2:12:.85
+capability Tower3 70 450 - climb - - T3:16:.8
+burden FastFuel 3 .01 .01 .55 .2
+burden AutoFuel 0 0 0 0 .6
+burden AutoClimb 2 .005 .01 .35 .35
+burden Tower1 2 .005 .008 .70 .10
+burden Tower2 4 .01 .015 .65 .10
+burden Tower3 6 .02 .025 .65 .10
+capability Hopper 25 125 - - - - -
+capability Intake 35 230 - - - - -
+upgrade Hopper 20 0 0
+upgrade Intake 0 2 0
+upgrade FastFuel 0 0 3
+burden Hopper 2 .005 .005 .7 .1
+burden Intake 3 .005 .01 .6 .15
+
+# Hypothetical team packaging and simultaneous current allowances after base.
+resource liters 36
+resource amps 75
+uses FastFuel liters 9
+uses FastFuel amps 40
+uses AutoClimb liters 6
+uses AutoClimb amps 15
+uses Tower1 liters 6
+uses Tower1 amps 20
+uses Tower2 liters 10
+uses Tower2 amps 30
+uses Tower3 liters 14
+uses Tower3 amps 40
+uses Hopper liters 18
+uses Intake liters 8
+uses Intake amps 30

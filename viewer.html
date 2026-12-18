@@ -1,0 +1,595 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FRC Sim • Match replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1019;color:#edf3ff;font:14px system-ui;--mint:#65edc4;--red:#ff696e;--blue:#68aaff;color-scheme:dark}
+main,header{max-width:1230px;margin:auto;padding:0 3%}header,nav,form,.row,.controls,.bot{display:flex;align-items:center;gap:14px}
+header{min-height:74px;border-bottom:1px solid #243040;justify-content:space-between}strong{font-size:19px;letter-spacing:-.6px}i{color:var(--mint);font-style:normal}h1{font-size:28px;letter-spacing:-1px;margin:4px 0}small,label,th{font:600 11px system-ui;letter-spacing:1.1px;color:#98a9c0;text-transform:uppercase}
+button,select,input,a{font:inherit;border:1px solid #344359;background:#192435;color:inherit;border-radius:7px;padding:9px 12px;cursor:pointer;text-decoration:none}
+button:hover,a:hover{border-color:var(--mint)}button:disabled{opacity:.6}input{width:84px;margin-left:6px;font:14px monospace}
+.primary{background:var(--mint);color:#081914;font-weight:700;border:none}
+.row{justify-content:space-between;flex-wrap:wrap;margin:24px 0 16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px}
+section,aside{background:#111b29;border:1px solid #293548;border-radius:14px;padding:18px}
+.score{display:flex;align-items:center;justify-content:center;gap:5%;text-align:center;margin-bottom:16px}
+.score b{font:700 34px monospace;min-width:72px}.score span{font:bold 24px monospace}
+canvas{display:block;width:100%;border-radius:8px}
+.controls{margin-top:15px;gap:10px}.controls input{flex:1;min-width:40px;padding:0;accent-color:var(--mint)}#play{min-width:72px}#elapsed{font:13px monospace}
+.bot{padding:14px 0;border-bottom:1px solid #273449;gap:9px}.bot b{border-radius:6px;width:26px;text-align:center;padding:5px;color:#071019}.bot span{margin-left:auto;color:#adbed5;font-size:13px}
+.roster{margin:12px 0 21px}.roster:last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:12px;border-bottom:1px solid #263344;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}td:nth-child(2){color:var(--mint);font-weight:bold}
+#stats{overflow:auto;margin-bottom:36px}#msg{color:var(--mint)}dialog{border:1px solid #354358;background:#111b29;border-radius:14px}dialog::backdrop{background:#020712ae}form{flex-wrap:wrap}footer{color:#9cafc6;font-size:13px;margin-top:12px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bot{flex-wrap:wrap}.bot span{width:100%}.score small{font-size:9px}.score b{min-width:35px;font-size:24px}.controls{flex-wrap:wrap}section{padding:10px}nav{flex-wrap:wrap}#elapsed{display:none}}
+</style>
+<header><strong><i>◈</i> FRC Sim</strong><nav><span id="msg"></span><button id="import">Import manual</button><button class="primary" id="newBatch">＋ New batch</button></nav></header>
+<dialog id="manual" style="max-width:min(650px,95vw)">
+<form method="dialog" style="justify-content:space-between"><strong>Import game manual</strong><button>Close</button></form>
+<p>Choose a text-based PDF or aligned text file. Review AUTO / TELEOP values and assumptions before using the generated season.</p>
+<input type="file" id="file" accept=".txt,.pdf" style="width:95%">
+<pre id="extract" style="white-space:pre-wrap;max-height:44vh;overflow:auto"></pre>
+<a hidden id="download" download="draft.game">Download draft.game</a>
+<footer>Processing stays on your local server. After review, run cargo run --release -- draft.game 100 42 and refresh the dashboard.</footer>
+</dialog>
+<main>
+<div class="row"><div><small id="subtitle">Simulation history</small><h1 id="title">Match replay</h1></div><select id="historyList" aria-label="Batch history"></select></div>
+<div id="content" hidden>
+<section id="evidence" hidden style="margin-bottom:14px;border-color:#357463">
+<small><i>2025 · TBA validation</i></small>
+<p id="pace"></p>
+<b>Use the recommendation as a scenario.</b> Deep climb and L4 production had the strongest associations with later ranking points. Processor gains were inconclusive. The calibrated model averaged roughly 71 points versus 87.3 at Silicon Valley, excluding fouls.
+<footer>155 Michigan qualifiers for fitting · 74 Silicon Valley qualifiers for validation · Driver skill, risk and mechanical reliability remain assumptions.</footer>
+</section>
+<section id="lab" hidden>
+<small><i>2026 · Strategy lab</i></small>
+<p>Experimental fuel rates and climb reliability overestimate competition scores. Compare strategies within this model.</p>
+<button id="evolve">Evolve strategies</button> <span id="evoNote"></span> <a hidden id="evoCsv">All generations ↓</a>
+<div style="overflow:auto"><table><thead><tr><th>Fill</th><th>Return early</th><th>Supplier</th><th>Neutral first</th><th>Climb</th><th>RP</th><th>ΔRP ± 1.96 SE</th><th>Win</th><th>Neutral pickups</th><th>Passes received</th><th>Reopening fuel</th></tr></thead><tbody id="policies"></tbody></table></div>
+<footer>Finalists and single-setting variants face the original policy on fresh lineups. ΔRP compares with the original on the same matches. Reopening fuel counts the first five seconds after each inactive period. Yellow numbers on the field show available fuel.</footer>
+</section>
+<section id="transfer" hidden>
+<small><i>2026 · TBA transfer test</i></small>
+<p><b>Prioritize sustained fuel production and autonomous scoring.</b> The simulated build ranking disagreed with later qualification results at three events. Treat climbing gains below as hypothetical.</p>
+<footer>230 qualifiers · 1.6 tower points per alliance vs 30.3 simulated in the reference run · No level-three finishes observed</footer>
+</section>
+<div id="planner" hidden>
+<section>
+<form id="budget" onsubmit="return false">
+<label>Team-hours<input id="hours" type="number" min="0" required value="120"></label>
+<label>Parts ($)<input id="cash" type="number" min="0" required value="800"></label>
+<select id="goal" aria-label="Optimize for"><option value="rp">Maximize ranking points</option><option value="wins">Maximize win rate</option><option value="margin">Maximize score margin</option></select>
+<details id="limits"><summary style="cursor:pointer;color:var(--mint)">Team capacity</summary>
+<div class="row"><label>Mechanical h<input id="mech" type="number" required min="0" value="75"></label>
+<label>Software h<input id="software" type="number" required min="0" value="35"></label>
+<label>Test h<input id="testing" type="number" required min="0" value="35"></label>
+<label>Extra kg<input id="mass" step="0.1" type="number" required min="0" value="12"></label></div></details>
+<details><summary style="cursor:pointer;color:var(--mint)">Edit effort &amp; costs</summary><table><thead><tr><th>Upgrade</th><th>Hours</th><th>USD</th></tr></thead><tbody id="estimates"></tbody></table></details>
+</form>
+<footer>Example resources remaining after the base build. Replace with your team's estimates.</footer>
+<div id="plan">
+<div class="row"><div><small>Recommended upgrades</small><h2 id="choice" style="margin:6px 0"></h2><span id="use"></span></div><strong><i id="gain"></i></strong></div>
+<div id="runner"></div>
+<footer id="engineering"></footer>
+<details id="frontier" style="margin-top:12px"><summary style="cursor:pointer;color:var(--mint)">Efficient alternatives</summary><footer>Feasible builds where no other option does as well using fewer resources. Ordered by your objective.</footer>
+<div style="overflow:auto"><table><thead><tr><th>Build</th><th>Result</th><th>Mechanical</th><th>Software</th><th>Test</th><th>Parts</th><th>kg</th></tr></thead><tbody id="efficient"></tbody></table></div></details>
+<div style="overflow:auto;margin-top:15px"><table><thead><tr><th>Capability</th><th>Decision</th><th>Avg gain</th><th>Per 10 h</th><th>Hours</th><th>Parts</th><th>Requires</th></tr></thead><tbody id="impact"></tbody></table></div>
+<footer id="study"></footer>
+<footer>Gain compares builds differing only in that capability, averaged across all valid pairs. Hours include implementation and testing. The recommendation uses whole builds so it accounts for interactions.</footer>
+</div>
+</section>
+<section id="stress" style="margin-top:16px">
+<strong>Kickoff stress test</strong>
+<p>Compare feasible designs across six scenarios using the current budget. Choose the build with the smallest worst RP gap to a scenario winner.</p>
+<button id="stressRun">Compare scenarios</button> <span id="stressInfo"></span>
+<a id="stressDownload" hidden download="kickoff.md">Save report ↓</a>
+<div id="stressReport" style="overflow:auto"></div>
+</section>
+<section id="studies" style="margin-top:16px">
+<strong>Test the top two designs</strong>
+<p id="versus"></p>
+<button id="sensitivityButton">Check break-even quality</button>
+<button id="eventsButton">Simulate 100 events each</button>
+<footer>Studies compare ranking points and event outcomes regardless of the planner objective. Changing your budget resets these results.</footer>
+<div id="sensitivity" style="overflow:auto;margin-top:14px"></div>
+<div id="events" style="overflow:auto"></div>
+</section>
+<section id="strategy" hidden style="margin-top:16px">
+<div class="row" style="margin-top:0"><strong>Observed strategies</strong><select id="inspect" aria-label="Build to analyze" style="max-width:100%"></select></div>
+<i id="comparison"></i>
+<footer id="precision"></footer>
+<p id="finding"></p>
+<div style="overflow:auto"><table><thead><tr><th>Teleop target</th><th>First half</th><th>Second half</th><th>Adaptive</th><th>Fixed</th></tr></thead><tbody id="actions"></tbody></table></div>
+<p id="finishTiming"></p>
+<p id="pattern"></p>
+<footer>Shares count the candidate’s completed scoring attempts, including misses. The two halves use the adaptive policy. Fixed uses the original priority list and endgame timer. These are simulated behaviors.</footer>
+</section>
+<h2>Match replay</h2>
+</div>
+<div class="grid">
+<section>
+<div class="score"><small style="color:var(--red)">Red</small><b style="color:var(--red)" id="red"></b><div><span id="clock"></span><br><small id="phase"></small></div><b style="color:var(--blue)" id="blue"></b><small style="color:var(--blue)">Blue</small></div>
+<canvas width="1600" height="736" id="field"></canvas>
+<div class="controls"><button class="primary" id="play">Play</button><button id="reset" aria-label="Restart">↺</button><input type="range" min="0" value="0" id="seek" aria-label="Replay time"><span id="elapsed"></span><select id="speed" aria-label="Playback speed"><option>0.5×</option><option>1×</option><option selected>2×</option><option>4×</option><option>8×</option></select></div>
+</section>
+<aside id="rosters"></aside>
+</div>
+<footer id="summary"></footer>
+<div class="row"><strong>Batch results</strong><nav><select id="group" aria-label="Group results"><option value="robot">Archetypes</option><option value="lineup">Lineups</option><option value="build">Capability builds</option></select><a id="csv" download="results.csv">↓ Results CSV</a></nav></div>
+<section id="stats"><table><thead><tr><th>Profile</th><th>Win rate</th><th>Score</th><th>Against</th><th>Avg RP</th><th>Auto RP</th><th>Coverage RP</th><th>Finish RP</th></tr></thead><tbody id="rows"></tbody></table></section>
+</div>
+<dialog id="modal"><h2>New batch</h2><form id="run"><select id="model" aria-label="Simulation population"><option value="">2025 · Original profiles</option><option value="strategy/">2026 · Strategy lab</option><option value="rebuilt/">2026 · REBUILT transfer test</option></select><label>Trials per lineup and build<input id="count" required type="number" min="1" max="1000" value="100"></label><label>Seed<input id="seed" type="number" required min="0" max="9999999999" value="42"></label><button class="primary">Run batch</button><button type="button" id="cancel">Cancel</button></form></dialog>
+</main>
+<script>
+const $=id=>document.getElementById(id), ctx=$('field').getContext('2d'), colors=['#ff696e','#68aaff']
+let data=[],results=[],pos=0,playing=false,last=0,geometry,historyData,request=0
+const stamp=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
+function background(text){
+ const lines=text.split('\n').map(l=>l.trim().split(/\s+/))
+ const [,w,h,r]=lines.find(l=>l[0]=='field').map(Number)
+ const c=document.createElement('canvas');c.width=1600;c.height=Math.round(1600*h/w);$('field').height=c.height
+ const g=c.getContext('2d'),scale=c.width/w;g.scale(scale,scale)
+ g.fillStyle='#19283a';g.fillRect(0,0,w,h)
+ function line(x,y,X,Y,color,width=.012){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke()}
+ for(let x=0;x<w;x+=.5)line(x,0,x,h,'#26374a')
+ for(let y=0;y<h;y+=.5)line(0,y,w,y,'#26374a')
+ line(w/2,0,w/2,h,'#8497ad',.06)
+ for(let side=0;side<2;side++){
+ g.save();if(side){g.translate(w,h);g.rotate(Math.PI)}
+ const color=colors[side];g.fillStyle=color+'13';g.fillRect(0,0,w*.17,h)
+ line(.05,0,.05,h,color,.1)
+ for(const [kind,key,...args] of lines){
+ if(kind=='obstacle'){
+ const [x,y,r]=[+key,...args.map(Number)]
+ g.beginPath();for(let j=0;j<6;j++)g.lineTo(x+r*Math.cos(j*Math.PI/3),y+r*Math.sin(j*Math.PI/3))
+ g.closePath();g.strokeStyle=color;g.lineWidth=.07;g.fillStyle='#0f1a28';g.fill();g.stroke()
+ }
+ if(kind=='source'&&key!='balls'||kind=='target'&&key!='leave'){
+ const points=args.slice(-6).map(Number)
+ for(let j=0;j<6;j+=2){
+ const x=points[j],y=points[j+1]
+ g.strokeStyle=kind=='source'?'#65edc4':color;g.lineWidth=.04
+ if(kind=='source')g.strokeRect(x-.18,y-.18,.36,.36)
+ else{g.beginPath();g.arc(x,y,.17,0,7);g.stroke()}
+ }
+ }
+ }
+ g.restore()
+ }
+ const piles=[]
+ if(lines.some(l=>l[0]=='strategy')){
+   for(let i=0;i<6;i++)piles.push([w/2+(i<3?-.75:.75),1.3+2.7*(i%3)])
+   piles.push([1.2,1.1],[1.2,6.95],[w-1.2,h-1.1],[w-1.2,h-6.95])
+   const targets=lines.find(l=>l[0]=='target'&&l[1]=='fuel').slice(-6).map(Number)
+   for(let i=0;i<6;i++){const j=i%3*2;piles.push(i<3?[targets[j],targets[j+1]]:[w-targets[j],h-targets[j+1]])}
+ }
+ return {c,scale,r,piles}
+}
+function draw(){
+ const t=Math.floor(pos),f=data.slice(t*6,t*6+6)
+ if(!f.length)return
+ const {c,scale,r}=geometry
+ ctx.drawImage(c,0,0);ctx.save();ctx.scale(scale,scale)
+ if(f[0][16]){
+   ctx.font='bold .32px monospace';ctx.textAlign='center';ctx.fillStyle='#ffdd70'
+   f[0][16].split('|').forEach((amount,k)=>{if(+amount){const [x,y]=geometry.piles[k];ctx.fillText(amount,x,y-.48)}})
+ }
+ f.forEach((b,i)=>{
+ const next=data[(t+1)*6+i]||b, fraction=pos-t
+ const interpolate=k=>+b[k]+fraction*(next[k]-b[k])
+ const x=interpolate(4),y=interpolate(5),color=colors[+(i>=3)]
+ ctx.beginPath()
+ for(let j=Math.max(0,t-25);j<=t;j++){const q=data[j*6+i];ctx.lineTo(+q[4],+q[5])}
+ ctx.strokeStyle=color+'66';ctx.lineWidth=.11;ctx.stroke()
+ ctx.save()
+ if(b.length>12){
+   const turn=next[12]-b[12]
+   ctx.translate(x,y)
+   ctx.rotate(+b[12]+fraction*Math.atan2(Math.sin(turn),Math.cos(turn)))
+   ctx.translate(-x,-y)
+ }
+ ctx.fillStyle=color;ctx.fillRect(x-r,y-r,2*r,2*r)
+ ctx.strokeStyle=b[10]=='true'?'white':'#07111f';ctx.lineWidth=.04
+ ctx.strokeRect(x-r+.02,y-r+.02,2*r-.04,2*r-.04)
+ ctx.fillStyle='#142033';ctx.fillRect(x-r*.69,y-r*.69,r*1.38,r*1.38)
+ for(const dx of [-1,1])for(const dy of [-1,1]){
+   ctx.fillStyle='#8091a6';ctx.fillRect(x+dx*r*.54-r*.08,y+dy*r*.54-r*.08,r*.16,r*.16)
+ }
+ if(b.length>12){
+   ctx.fillStyle='#fff';ctx.fillRect(x+r*.74,y-r*.4,r*.19,r*.8)
+ }
+ ctx.restore()
+ ctx.fillStyle='white';ctx.font='bold .46px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(i%3+1,x,y)
+ $('state'+i).textContent=(b[14]===undefined?'':b[14]+' balls · '+(b[15]=='true'?'live':'off')+' · ')+b[9]+' '+(b[8]=='-'?'':b[8])+' · '+Math.hypot(+b[6],+b[7]).toFixed(1)+' m/s'
+ })
+ ctx.restore()
+ $('red').textContent=f[0][11];$('blue').textContent=f[3][11]
+ $('phase').textContent=t==+$('seek').max?'Final':f[0][1]=='0'?'Auto':'Teleop'
+ $('clock').textContent=stamp(Math.ceil((+$('seek').max-t)/20))
+ $('elapsed').textContent=stamp((t+1)/20);$('seek').value=t
+}
+function pause(){playing=false;$('play').textContent='Play'}
+function tick(now){
+ if(!playing)return
+ pos=Math.min(+$('seek').max,pos+(now-last)*parseFloat($('speed').value)/50);last=now;draw()
+ if(pos>=+$('seek').max)pause();else requestAnimationFrame(tick)
+}
+$('play').onclick=()=>{if(playing)return pause();if(pos>=+$('seek').max)pos=0;playing=true;last=performance.now();$('play').textContent='Pause';requestAnimationFrame(tick)}
+$('reset').onclick=()=>{pause();pos=0;draw()}
+$('seek').oninput=e=>{pos=+e.target.value;draw()}
+let studyVersion=0
+function setStudies(winner,alternative){
+ const version=++studyVersion
+ $('studies').hidden=!alternative
+ $('sensitivity').replaceChildren()
+ $('events').replaceChildren()
+ if(!alternative)return
+ const spec={candidate:winner[1],other:alternative[1]}
+ $('versus').textContent=spec.candidate+' vs '+spec.other
+ for(const mode of ['sensitivity','events']){
+  const button=$(mode+'Button')
+  button.onclick=async()=>{
+   const out=$(mode)
+   out.textContent='Running simulations…'
+   button.disabled=true
+   try{
+    const res=await fetch('/study/'+$('historyList').value+'/'+mode,{method:'POST',body:JSON.stringify(spec)})
+    if(!res.ok)throw Error(res.status===409?'Another study is running. Try again when it finishes.':'Study failed. Check the server log.')
+    const rows=await res.json()
+    if(version!==studyVersion)return
+    out.replaceChildren()
+    const table=document.createElement('table')
+    const append=values=>{
+     const row=table.insertRow()
+     for(const value of values)row.insertCell().textContent=value
+    }
+    if(mode==='events'){
+     append(['Build','Mean rank','Captain','Playoffs','Finals','Winner'])
+     for(const r of rows)append([r.build,(+r.mean_rank).toFixed(1),...[r.captain_pct,r.playoff_pct,r.finals_pct,r.win_pct].map(v=>Number(v).toFixed(1)+'%')])
+     out.append('100 events per build · 36 teams · 10 qualifiers per team. Top eight captain, then draft by score margin. Playoff ties use a coin flip.')
+    }else{
+     const q=rows.filter(x=>x.parameter==='quality')
+     const perc=v=>Math.round(100*v)+'%'
+     const crossings=q.slice(1).flatMap((r,i)=>(+r.delta_rp>=0)!==(+q[i].delta_rp>=0)?[perc(q[i].value)+'–'+perc(r.value)]:[])
+     const current=rows[1]
+     const error=1.96*Number(current.paired_se)
+     const note=document.createElement('p')
+     note.textContent='Nominal RP difference '+Number(current.delta_rp).toFixed(2)+(current.paired_se?' ± '+error.toFixed(2)+' (approx. 95%). ':' (single trial). ')+(crossings.length?'Estimated quality crossover at '+crossings.join(', ')+'.':'No crossover observed between 50% and 100% quality.')+' Treat small differences as uncertain.'
+     out.append(note)
+     const graph=document.createElement('div')
+     graph.style.cssText='display:flex;align-items:end;gap:6px;min-width:450px;height:145px'
+     for(const r of q){
+      const col=document.createElement('div')
+      col.style.cssText='flex:1;text-align:center;font:12px monospace'
+      const bar=document.createElement('div')
+      bar.style.cssText='margin:5px auto;width:70%;height:'+Math.round(95*r.mean_rp/Math.max(...q.map(x=>+x.mean_rp)))+'px;background:'+(r.delta_rp>=0?'#65edc4':'#8195ab')
+      col.append(Number(r.mean_rp).toFixed(2),bar,perc(r.value));graph.append(col)
+     }
+     out.append('Mean RP by scoring quality · green meets or beats the alternative',graph)
+     append(['One change','Setting','Mean RP','Δ vs alternative'])
+     for(const r of rows.filter(r=>r.parameter!=='quality'))append([r.parameter,r.parameter==='alternative'?'—':r.parameter==='delay'?Number(r.value).toFixed(1)+' s':perc(r.value),Number(r.mean_rp).toFixed(2),Number(r.delta_rp).toFixed(3)])
+    }
+    out.append(table)
+   }catch(e){if(version===studyVersion)out.textContent=e.message}
+   finally{button.disabled=false}
+  }
+ }
+}
+$('import').onclick=()=>$('manual').showModal()
+$('file').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ $('download').hidden=true
+ $('extract').textContent='Reading manual…'
+ e.target.disabled=true
+ try{
+  const res=await fetch('/manual',{method:'POST',body:file})
+  if(!res.ok)throw Error('Could not read file. Maximum size is 50 MB.')
+  const draft=await res.json()
+  if(draft.error)throw Error(draft.error)
+  $('extract').textContent=[...draft.notes,'',JSON.stringify(draft.rules,null,2),'',...draft.rows.map(r=>(r.kind?r.id+' · '+r.kind+' · ':'')+'p. '+r.page+'  '+r.label+'   '+r.auto+' / '+r.tele)].join('\n')
+  URL.revokeObjectURL($('download').href)
+  $('download').href=URL.createObjectURL(new Blob([draft.game],{type:'text/plain'}))
+  $('download').hidden=false
+ }catch(err){$('extract').textContent=err.message}
+ finally{e.target.disabled=false;e.target.value=''}
+}
+function showStrategy(row,n){
+ const section=$('strategy')
+ section.hidden=!row[10]
+ if(section.hidden)return
+ const pct=(x,total)=>total?(100*x/total).toFixed(0)+'%':'—'
+ const rp=+row[6]-Number(row[10])
+ const band=1.96*Number(row[11])
+ const signed=x=>(x>=0?'+':'')+x.toFixed(2)
+ $('comparison').textContent=signed(rp)+' RP per match vs fixed priorities'
+ $('precision').textContent='Across '+n+' paired matches, only the candidate policy changes. '+(n<30?'Small sample.': 'Approximate 95% interval for the difference ['+signed(rp-band)+', '+signed(rp+band)+'].')
+ const mix=row[18]?row[18].split('|').map(entry=>{
+   const [action,...counts]=entry.split(':')
+   const [e,l,u,v]=counts.map(Number)
+   return {action,e,l,total:e+l,fixed:u+v}
+ }):[]
+ const sum=k=>mix.reduce((s,item)=>s+item[k],0)
+ const early=sum('e'),late=sum('l'),all=sum('total'),control=sum('fixed')
+ $('actions').replaceChildren()
+ for(const a of mix.sort((a,b)=>b.total-a.total)){
+   const tr=$('actions').insertRow()
+   for(const v of [a.action,pct(a.e,early),pct(a.l,late),pct(a.total,all),pct(a.fixed,control)])tr.insertCell().textContent=v
+ }
+ let finding='No completed teleop attempts.'
+ if(all){
+   const top=mix[0]
+   finding=top.action+' accounted for '+top.total+' of '+all+' attempts.'
+   if(early&&late&&mix.length>1){
+     const swing=a=>a.l/late-a.e/early
+     const change=mix.reduce((a,b)=>Math.abs(swing(a))>Math.abs(swing(b))?a:b)
+     if(Math.abs(swing(change))>=0.05)finding+=' The biggest shift was '+change.action+', from '+pct(change.e,early)+' of first-half attempts to '+pct(change.l,late)+' in the second half.'
+   }
+ }
+ $('finding').textContent=finding+' The robot attempted multiple targets in '+pct(row[12],n)+' of matches, compared with '+pct(row[13],n)+' under fixed priorities.'
+ $('finishTiming').textContent='Endgame began with '+Number(row[16]).toFixed(1)+' s left on average vs '+Number(row[17]).toFixed(1)+' s. The robot completed its finish in '+pct(row[14],n)+' vs '+pct(row[15],n)+' of matches.'
+}
+function setupPlanner(season,n){
+ const builds=results.filter(r=>r[0]=='build')
+ const draft=season.includes('# UNREVIEWED')
+ $('planner').hidden=!builds.length||draft
+ if(draft){$('title').textContent='Unreviewed manual · test replay';$('group').value='robot';$('group').options[2].disabled=true;return}
+ $('title').textContent=builds.length?'Robot priorities':'Match replay'
+ $('group').options[2].disabled=!builds.length
+ if(!builds.length){$('group').value='robot';return}
+ const caps=season.split('\n').map(s=>s.trim().split(/\s+/)).filter(a=>a[0]=='capability')
+ const labels={AutoFuel:'Second auto load',FastFuel:'Faster fuel scoring',AutoClimb:'Auto climb',Tower1:'Tower level 1',Tower2:'Tower level 2',Tower3:'Tower level 3',L2:'Level 2 coral',L3:'Level 3 coral',L4:'Level 4 coral',Net:'Net scoring',Processor:'Processor',Shallow:'Shallow climb',Deep:'Deep climb',SecondAuto:'Second auto piece'}
+ const name=k=>labels[k]||k
+ const keys=r=>r[1]=='Base'?[]:r[1].split('+')
+ const describe=r=>keys(r).map(name).join(' + ')||'Base only'
+ // Find the largest shift in target share across all builds with enough attempts.
+ let largest=0,example=''
+ for(const b of builds){
+   if(!b[18])continue
+   const attempts=b[18].split('|').map(x=>x.split(':'))
+   const count=attempts.reduce((t,a)=>t+(+a[1])+(+a[2]),0)
+   const fixed=attempts.reduce((t,a)=>t+(+a[3])+(+a[4]),0)
+   if(Math.min(count,fixed)<30)continue
+   for(const [action,e,l,u,v] of attempts){
+     const current=(+e+(+l))/count,prior=(+u+(+v))/fixed
+     if(current-prior>largest){
+       largest=current-prior
+       example='Largest increase in target share across all budgets — '+describe(b)+' used '+action+' for '+Math.round(100*current)+'% of attempts, up from '+Math.round(100*prior)+'% with fixed priorities.'
+     }
+   }
+ }
+ $('pattern').textContent=example
+ $('inspect').replaceChildren(new Option('Recommended build',''))
+ for(const b of builds)$('inspect').add(new Option(describe(b),b[1]))
+ const burdens=new Map(season.split('\n').map(l=>l.trim().split(/\s+/)).filter(r=>r[0]=='burden').map(r=>[r[1],r.slice(2).map(Number)]))
+ const enabled=burdens.size>0
+ $('limits').hidden=$('frontier').hidden=!enabled
+ const estimates=new Map()
+ $('estimates').replaceChildren()
+ for(const [,k,h,d] of caps){
+   const tr=$('estimates').insertRow()
+   tr.insertCell().textContent=name(k)
+   estimates.set(k,[h,d].map((v,i)=>{
+     const x=document.createElement('input')
+     x.type='number';x.min=i?0:1;x.value=v;x.required=true
+     x.setAttribute('aria-label',name(k)+(i?' dollars':' hours'))
+     tr.insertCell().append(x);return x
+   }))
+ }
+ const cost=(r,i)=>keys(r).reduce((sum,k)=>sum+Number(estimates.get(k)[i].value),0)
+ const base=builds.find(r=>r[1]=='Base')
+ const directives=season.split('\n').map(l=>l.trim().split(/\s+/))
+ const baseName=directives.find(x=>x[0]=='base')?.[1]
+ const gross=Number(directives.find(x=>x[0]=='flow'&&x[1]==baseName)?.[2])
+ const climbers=new Map(directives.filter(x=>x[0]=='climber').map(x=>[x[1],x.slice(2).map(Number)]))
+ const added=new Map(directives.filter(x=>x[0]=='upgrade').map(x=>[x[1],+x[2]]))
+ function packaging(row){
+   if(!gross||!climbers.size)return ''
+   const selected=keys(row)
+   const capacity=gross+selected.reduce((sum,k)=>sum+(added.get(k)||0),0)
+   const actions=caps.filter(x=>selected.includes(x[1])).map(x=>x.slice(7,9).map(step=>climbers.get(step.split(':')[0])))
+   const loss=Math.max(0,...actions.flat().map(c=>c?.[0]||0))
+   const setup=Math.max(0,...actions.map(pair=>pair[1]?.[1]||0))
+   return ' Usable hopper capacity '+Math.max(8,capacity-loss)+' balls.'+(loss?' Climber displaces '+loss+' balls.':'')+(setup?' Allow '+setup+' s for tower alignment in addition to travel and climb time.':'')
+ }
+ let revision=0
+ function update(){
+   const current=++revision,token=request,id=$('historyList').value
+   const button=$('stressRun'),note=$('stressInfo'),out=$('stressReport'),link=$('stressDownload')
+   out.replaceChildren()
+   URL.revokeObjectURL(link.href);link.hidden=true;button.disabled=false
+   $('stress').hidden=season.includes('# UNREVIEWED')||n<2
+   note.textContent=Math.min(n,100)+' shared trials per build and scenario'
+   if(!$('budget').checkValidity()){$('plan').hidden=true;return}
+   $('plan').hidden=false
+   const goal=$('goal').value
+   const score=r=>goal=='rp'?+r[6]:goal=='wins'?+r[4]:r[2]-r[3]
+   const unit=goal=='rp'?' RP':goal=='wins'?' pp':' pts'
+   const delta=x=>(x>0?'+':'')+x.toFixed(2)+unit
+   const resources=new Map(builds.map(r=>{
+     const hours=cost(r,0),parts=cost(r,1)
+     let mech=0,sw=0,kg=0,loss=0,uptime=1
+     for(const k of keys(r)){
+       const [weight,penalty,fault,m,c]=burdens.get(k)||[0,0,0,0,0]
+       const time=Number(estimates.get(k)[0].value)
+       mech+=m*time;sw+=c*time;kg+=weight;loss+=penalty;uptime*=1-fault
+     }
+     return [r,{limits:[hours,parts,mech,sw,hours-mech-sw,kg],loss,uptime}]
+   }))
+   const limits=['hours','cash','mech','software','testing','mass'].map(id=>Number($(id).value))
+   button.onclick=async()=>{
+     if(!$('budget').reportValidity())return
+     button.disabled=true;note.textContent='Simulating six scenarios…'
+     const edits=Object.fromEntries([...estimates].map(([k,pair])=>[k,pair.map(x=>Number(x.value))]))
+     try{
+       const res=await fetch('/study/'+id+'/kickoff',{method:'POST',body:JSON.stringify({limits,estimates:edits})})
+       if(!res.ok)throw Error('Unable to run study. Check for an active batch.')
+       const result=await res.json()
+       if(current!==revision||token!==request)return
+       if(result.error)throw Error(result.error)
+       link.href=URL.createObjectURL(new Blob([result.report],{type:'text/markdown'}));link.hidden=false
+       out.replaceChildren()
+       let table
+       for(const line of result.report.split('\n')){
+         if(line.startsWith('|---'))continue
+         if(line.startsWith('|')){
+           if(!table){table=document.createElement('table');out.append(table)}
+           const tr=table.insertRow()
+           for(const v of line.split('|').slice(1,-1))tr.insertCell().textContent=v.trim()
+         }else if(line){
+           table=null
+           const el=document.createElement(line.startsWith('#')?'h3':'p')
+           el.textContent=line.replace(/^#+ /,'').replaceAll('**','')
+           out.append(el)
+         }
+       }
+       note.textContent=''
+     }catch(e){if(current===revision&&token===request)note.textContent=e.message}
+     finally{if(current===revision&&token===request)button.disabled=false}
+   }
+   const valid=builds.filter(r=>resources.get(r).limits.every((v,i)=>i>=2&&!enabled||v<=limits[i]+1e-8))
+   valid.sort((a,b)=>score(b)-score(a)||cost(a,0)-cost(b,0)||cost(a,1)-cost(b,1))
+   const winner=valid[0]
+   setStudies(winner,valid[1])
+   const resource=resources.get(winner)
+   const [,,m,c,t,kg]=resource.limits
+   $('engineering').textContent=enabled?'Estimated effort — '+m.toFixed(1)+' h mechanical, '+c.toFixed(1)+' h software, '+t.toFixed(1)+' h testing. Added mass '+kg+' kg. Acceleration −'+(100*kg/(45+kg)).toFixed(1)+'%, quality −'+(100*resource.loss).toFixed(1)+' percentage points, breakdown risk '+(100*(1-resource.uptime)).toFixed(1)+'%.':''
+   $('engineering').textContent+=packaging(winner)
+   for(const [,key,limit] of directives.filter(x=>x[0]=='resource')){
+     const used=directives.filter(x=>x[0]=='uses'&&x[2]==key&&keys(winner).includes(x[1])).reduce((s,x)=>s+Number(x[3]),0)
+     $('engineering').textContent+=' '+key+' '+Number(used.toFixed(2))+'/'+limit+'.'
+   }
+   $('efficient').replaceChildren()
+   if(enabled)for(const r of valid){
+     const usage=resources.get(r).limits
+     if(valid.some(b=>b!==r&&score(b)>=score(r)&&resources.get(b).limits.every((v,i)=>v<=usage[i]+1e-8)&&(score(b)>score(r)||resources.get(b).limits.some((v,i)=>v<usage[i]-1e-8))))continue
+     const tr=$('efficient').insertRow()
+     for(const val of [describe(r),score(r).toFixed(2),...usage.slice(2,5).map(v=>v.toFixed(1)),'$'+usage[1],usage[5]])tr.insertCell().textContent=val
+   }
+   $('inspect').onchange=()=>showStrategy(builds.find(r=>r[1]==$('inspect').value)||winner,+n)
+   $('inspect').onchange()
+   $('choice').textContent=describe(winner)
+   $('gain').textContent=delta(score(winner)-score(base))+' vs base'
+   $('use').textContent=cost(winner,0)+' team-hours · $'+cost(winner,1)+' parts · '+Number(winner[4]).toFixed(1)+'% wins · '+Number(winner[6]).toFixed(2)+' RP per match'
+   $('runner').textContent=valid.length>1?'Runner-up — '+describe(valid[1])+' trails by '+delta(score(winner)-score(valid[1])).replace('+','')+'.':'Only the base fits these limits.'
+   const effects=caps.map(([,k,,,req])=>{
+     const pairs=[]
+     for(const r of builds.filter(r=>keys(r).includes(k))){
+       const without=keys(r).filter(x=>x!=k).join('+')||'Base'
+       const other=builds.find(b=>b[1]==without)
+       if(other)pairs.push(score(r)-score(other))
+     }
+     const avg=pairs.length?pairs.reduce((a,b)=>a+b,0)/pairs.length:null
+     const [hours,dollars]=estimates.get(k).map(x=>+x.value)
+     return {k,avg,hours,dollars,req,value:avg===null?null:avg*10/hours}
+   }).sort((a,b)=>b.value-a.value)
+   $('impact').replaceChildren()
+   for(const c of effects){
+     const tr=$('impact').insertRow()
+     for(const v of [name(c.k),keys(winner).includes(c.k)?'Build':valid.some(r=>keys(r).includes(c.k))?'Defer':'Over budget',c.avg===null?'—':delta(c.avg),c.value===null?'—':delta(c.value),c.hours,'$'+c.dollars,c.req=='-'?'—':c.req]){
+       const cell=tr.insertCell();cell.textContent=v
+       if(v=='Defer'||v=='Over budget')cell.style.color='#98a9c0'
+     }
+   }
+   $('study').textContent=valid.length+' of '+builds.length+' builds fit · '+n+' matched trials per build. Small differences may be sampling noise. '+(enabled?'Engineering penalties are assumptions, not measured team data.':'Legacy batch with constant reliability.')
+ }
+ $('budget').oninput=update
+ update()
+}
+function table(){
+ $('rows').replaceChildren()
+ for(const row of results.filter(r=>r[0]==$('group').value).sort((a,b)=>b[4]-a[4])){
+ const tr=$('rows').insertRow()
+ for(const i of [1,4,2,3,6,7,8,9])tr.insertCell().textContent=i==1?row[i].replaceAll('+',' + '):Number(row[i]).toFixed(i==6?2:1)+([4,7,8,9].includes(i)?'%':'')
+ }
+}
+$('group').onchange=table
+function setupEvolution(id,token,n){
+ const button=$('evolve'),note=$('evoNote'),rows=$('policies'),link=$('evoCsv')
+ rows.replaceChildren();link.hidden=true;button.disabled=false
+ const count=Math.min(100,+n)
+ note.textContent='6 generations · '+count+' trials per policy'
+ link.href='/'+id+'/evolution.csv'
+ function show(all){
+   if(token!==request)return
+   const test=all.filter(r=>r.generation=='test')
+   rows.replaceChildren();link.hidden=false
+   note.textContent=4*count+' fresh matches per finalist · sorted by RP'
+   for(const r of test){
+     const tr=rows.insertRow()
+     const items=[r.fill+'%',r.lead+' s',+r.supplier?'Yes':'No',+r.contest?'Yes':'No',['Skip','Situational','Commit'][r.climb],r.mean_rp,Number(r.delta_rp).toFixed(3)+' ± '+(1.96*r.paired_se).toFixed(3),Number(r.win_pct).toFixed(1)+'%',r.neutral,r.received,r.reopening_fuel]
+     for(const item of items)tr.insertCell().textContent=item
+   }
+ }
+ button.onclick=async()=>{
+   button.disabled=true;note.textContent='Testing mutations and fresh opponents…'
+   try{
+     const response=await fetch('/study/'+id+'/evolve',{method:'POST'})
+     if(!response.ok)throw Error('Could not run study. Check for another active batch.')
+     show(await response.json())
+   }catch(e){if(token===request)note.textContent=e.message}
+   finally{if(token===request)button.disabled=false}
+ }
+ fetch(link.href).then(async r=>{
+   if(!r.ok)return
+   const [header,...data]=(await r.text()).trim().split('\n').map(l=>l.split(','))
+   if(!button.disabled)show(data.map(row=>Object.fromEntries(header.map((k,i)=>[k,row[i]]))))
+ })
+}
+async function load(){
+ pause();const id=$('historyList').value,token=++request
+ const [trace,season,csv]=await Promise.all(['trace.csv','season.game','results.csv'].map(file=>fetch('/'+id+'/'+file).then(r=>r.text())))
+ if(token!=request)return
+ const parse=s=>s.trim().split('\n').slice(1).map(l=>l.split(','))
+ data=parse(trace);results=parse(csv);geometry=background(season);pos=0;$('seek').max=data.length/6-1
+ const [seed,n,,,a,b]=historyData[id]
+ setupPlanner(season,n)
+ const population=season.includes('\npopulation\n')
+ const rebuilt=season.includes('\nrebuilt ')
+ const lab=season.includes('\nstrategy ')
+ $('transfer').hidden=!rebuilt||lab
+ $('lab').hidden=!lab
+ if(lab)setupEvolution(id,token,n)
+ const michigan=population&&!rebuilt&&/^action leave /m.test(season)&&/^action L4 /m.test(season)&&/^rates R[0-9]+ /m.test(season)
+ $('evidence').hidden=!michigan
+ const headers=rebuilt?['Energized','Supercharged','Traversal']:['Auto','Coverage','Finish']
+ for(const rule of season.matchAll(/^bonus_count (\d) (\d+) (\S+)/gm))headers[+rule[1]-1]=rule[2]+' × '+rule[3]
+ document.querySelectorAll('#stats th:nth-last-child(-n+3)').forEach((th,i)=>th.textContent=headers[i]+' RP')
+ if(michigan){
+   const base=season.match(/^base (\S+)/m)?.[1]
+   const delay=season.split('\n').find(l=>l.startsWith('rates '+base+' '))?.split(' ')[2]??0
+   $('pace').textContent='Candidate effective delay per teleop attempt: '+Number(delay).toFixed(1)+' s. This combines lost time and throughput limits.'
+ }
+ $('group').options[0].disabled=population
+ if(population)$('group').value='build'
+ $('subtitle').textContent=(n*results.reduce((sum,r)=>sum+(r[0]=='robot'?0:r[10]?2:1),0)).toLocaleString()+' matches  /  Seed '+seed
+ $('summary').textContent='Selected by closest decisive finish, then highest total score · '+Math.abs(a-b)+' pt margin.   Squares mark pickup sites. Circles mark targets.'+(data[0].length>12?' White stripes mark robot fronts.':'')
+ $('rosters').replaceChildren()
+ for(let side=0;side<2;side++){
+ const div=document.createElement('div');div.className='roster'
+ div.innerHTML='<small style="color:'+colors[side]+'">'+(side?'Blue':'Red')+' alliance</small>'
+ for(let j=0;j<3;j++){
+ const i=j+side*3,bot=document.createElement('div');bot.className='bot'
+ bot.innerHTML='<b style="background:'+colors[side]+'">'+(j+1)+'</b><span id="state'+i+'"></span>'
+ bot.firstChild.after(data[i][3]);div.append(bot)
+ }
+ $('rosters').append(div)
+ }
+ $('csv').href='/'+id+'/results.csv';$('content').hidden=false;table();draw()
+}
+async function refresh(){
+ historyData=await fetch('/history').then(r=>r.json());$('historyList').replaceChildren()
+ for(const [id,[seed,n]] of Object.entries(historyData))$('historyList').add(new Option(new Date(Number(id)/1e6).toLocaleString()+' · '+n+' trials · '+seed,id))
+ if($('historyList').value)await load();else $('modal').showModal()
+}
+$('historyList').onchange=load
+$('newBatch').onclick=()=>$('modal').showModal()
+$('cancel').onclick=()=>$('modal').close()
+$('run').onsubmit=async e=>{
+ e.preventDefault();$('modal').close();$('newBatch').disabled=true;$('msg').textContent='Simulating…'
+ try{const res=await fetch('/run/'+$('model').value+Number($('count').value)+'/'+Number($('seed').value),{method:'POST'})
+ if(!res.ok)throw Error();await refresh();$('msg').textContent=''}
+ catch{$('msg').textContent='Batch failed. Check server log.'}
+ finally{$('newBatch').disabled=false}
+}
+fetch('/models').then(r=>r.ok?r.json():[]).then(models=>{for(const m of models)$('model').add(new Option(m,'calibrated/'))})
+refresh()
+</script>

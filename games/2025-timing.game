@@ -1,0 +1,28 @@
+# autonomous seconds, teleop seconds, win RP, tie RP
+match 15 135 3 1
+# pool name pieces per alliance
+pool coral 63
+pool algae 9
+# action name auto pts tele pts capacity pool opponent points opponent probability
+action leave 3 0 3 - 0 0
+action L1 3 2 63 coral 0 0
+action L2 4 3 12 coral 0 0
+action L3 6 4 12 coral 0 0
+action L4 7 5 12 coral 0 0
+action processor 6 6 9 algae 4 .30
+action net 4 4 9 algae 0 0
+action park 0 2 3 - 0 0
+action shallow 0 6 3 - 0 0
+action deep 0 12 3 - 0 0
+# auto requires all leave plus one listed score
+auto_bonus leave L1,L2,L3,L4
+# per target threshold, cooperative action and threshold, targets
+coverage_bonus 7 processor 2 L1,L2,L3,L4
+finish_bonus 16
+# robot name auto sequence teleop priority finish
+# steps are action:seconds:probability
+robot High leave:2:.98,L4:4:.91,L4:8:.77 L4:10:.90,L3:10:.89,L2:9:.92,L1:8:.96 deep:19:.78
+robot Flex leave:2:.99,L4:5:.89,L3:7:.80 L4:11:.88,processor:8:.92,L3:10:.90,L2:9:.92,L1:8:.95 deep:16:.88
+robot Algae leave:2:.97,L2:5:.90,processor:7:.80 processor:7:.94,L2:10:.89,L1:8:.95 shallow:12:.94
+robot Low leave:2:.98,L1:5:.96,L1:7:.86 L2:8:.93,L1:6:.97 park:4:.99
+robot Net leave:2:.99,L3:5:.90,net:7:.82 net:6:.87,L3:9:.90,L2:8:.91,L1:7:.96 deep:17:.85

@@ -1,0 +1,8 @@
+Fictional practice table for importer tests
+AUTO: 18 seconds
+TELEOP: 125 seconds
+                    AUTO   TELEOP
+Low port              2      1
+High port             4      3
+Endgame climb                12
+Bonus

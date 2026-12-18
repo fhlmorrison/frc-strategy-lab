@@ -1,0 +1,29 @@
+mean fuel/tower/clean, bonus % [1.7605e+02 7.0000e-02 1.7612e+02 6.6220e+01 1.2160e+01 0.0000e+00]
+early climbs 0 0 0 0
+2026casnv 37 rho -1.0
+FastFuel 1.291 0.387 2.272
+AutoFuel 0.957 0.039 1.787
+mean fuel/tower/clean, bonus % [140.36   1.7  142.06  67.31   0.     0.  ]
+early climbs 2 7 0 0
+2026miche 39 rho -0.8
+FastFuel 1.871 1.122 2.506
+AutoFuel 0.494 -0.164 1.19
+AutoClimb 0.159 -0.574 0.799
+Tower1 0.315 -0.384 0.814
+mean fuel/tower/clean, bonus % [159.09   2.98 162.07  66.67   5.13   0.  ]
+early climbs 5 7 4 0
+2026miken 39 rho -0.4
+FastFuel 1.454 0.919 2.043
+AutoFuel 1.227 0.54 1.817
+AutoClimb -0.167 -0.473 0.163
+Tower1 -0.387 -0.942 0.086
+Tower2 -0.167 -0.473 0.163
+pooled 115 rho -0.7
+FastFuel 1.632 1.063 2.259
+AutoFuel 0.916 0.322 1.473
+AutoClimb 0.071 -0.638 0.764
+Tower1 -0.029 -0.529 0.356
+Tower2 -0.272 -0.932 0.449
+mean fuel/tower/clean, bonus % [158.2    1.61 159.8   66.74   5.65   0.  ]
+actual auto and L1–3 14 [41, 6, 0]
+simulation [ 75.28  30.3  105.58  15.3    0.    22.2 ]

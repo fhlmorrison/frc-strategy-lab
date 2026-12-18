@@ -1,0 +1,11 @@
+/target
+/replays
+/calibration/cache
+
+__pycache__/
+
+/.aws/
+/.codex/
+/.agents/
+/.env*
+/runs/
