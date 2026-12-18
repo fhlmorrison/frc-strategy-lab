@@ -8,7 +8,7 @@ For the interactive dashboard, run `python3 ui.py` with stable Rust and Cargo in
 
 This independent project is unaffiliated with FIRST. Engineering estimates and simulation results are experimental.
 
-**Preparing for 2027** · [Kickoff guide and practice workflow](kickoff/README.md) · [2026 stress test](kickoff/pace26/REPORT.md)
+**Preparing for 2027** · [Codex instructions](AGENTS.md) · [Game implementation guide](kickoff/IMPLEMENTATION.md) · [Kickoff guide and practice workflow](kickoff/README.md) · [2026 stress test](kickoff/pace26/REPORT.md)
 
 Run from this directory with stable Rust and Cargo. No external crates required.
 

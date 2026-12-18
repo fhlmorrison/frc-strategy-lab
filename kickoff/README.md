@@ -1,5 +1,7 @@
 # Kickoff field guide
 
+Implementing an unfamiliar season? Start with the [game implementation guide](IMPLEMENTATION.md) and [Codex instructions](../AGENTS.md).
+
 Use this workflow when the 2027 manual is released. [Practice table](example.txt) and [reviewed example](example.game) are fictional. The supported format assumes two periods, two three-robot alliances and up to three single-point bonuses.
 
 ## Run from the project root
