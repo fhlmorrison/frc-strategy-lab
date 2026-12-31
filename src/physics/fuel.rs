@@ -16,6 +16,8 @@ pub(super) struct World<'a> {
     load: [u32; 6],
     job: [Job; 6],
     progress: [f64; 6],
+    shooting: [f64; 6],
+    aiming: [bool; 6],
     live: [bool; 2],
     reopened: [bool; 2],
 }
@@ -57,6 +59,8 @@ impl<'a> World<'a> {
             load: [8; 6],
             job: [Job::Idle; 6],
             progress: [0.; 6],
+            shooting: [0.; 6],
+            aiming: [false; 6],
             live: [true; 2],
             reopened: [false; 2],
         }
@@ -254,7 +258,14 @@ impl<'a> World<'a> {
                     Job::Feed(_) => p,
                     Job::Idle => continue,
                 };
-                let yaw = if job == Job::Fire {
+                // Aim while collecting only at piles inside the modeled firing zone.
+                let aim = matches!(job, Job::Gather(_))
+                    && live
+                    && !feed
+                    && b.overlap
+                        .is_some_and(|spec| (target - self.pos[10 + i]).len() <= spec.radius);
+                self.aiming[i] = aim;
+                let yaw = if job == Job::Fire || aim {
                     f.facing
                         .get(&(false, r.fuel))
                         .map(|x| wrap(x[i % 3] + if side == 1 { std::f64::consts::PI } else { 0. }))
@@ -286,10 +297,73 @@ impl<'a> World<'a> {
         s: &mut Score,
         phase: usize,
     ) -> &'static str {
+        let loaded = self.load[i] > 0;
+        let event = self.primary(i, a, body, plan, s, phase);
+        let Some(spec) = a.profile.overlap else {
+            return event;
+        };
+        let speed = body.v.len();
+        // Use pre-tick inventory. A newly acquired ball cannot be fired instantly.
+        if !self.aiming[i]
+            || !loaded
+            || !self.live[i / 3]
+            || (body.p - self.pos[10 + i]).len() > spec.radius
+            || speed > spec.speed
+            || plan.yaw.is_some_and(|y| wrap(y - body.yaw).abs() > 0.14)
+        {
+            self.shooting[i] = 0.;
+            return event;
+        }
+        self.shooting[i] += increment(a, phase, a.profile.shooter);
+        if self.shooting[i] < 1. {
+            return event;
+        }
+        self.shooting[i] -= 1.;
+        let quality = a.profile.quality * (1. - spec.loss * speed / spec.speed);
+        let hit = self.fire(i, a, s, phase, quality);
+        match (event == "pickup", hit) {
+            (true, true) => "pickup+hit",
+            (true, false) => "pickup+miss",
+            (false, true) => "hit",
+            (false, false) => "miss",
+        }
+    }
+
+    fn fire(&mut self, i: usize, a: &mut Agent, s: &mut Score, phase: usize, quality: f64) -> bool {
+        self.load[i] -= 1;
+        // A faster shooter may briefly starve between pickups in the same auto cycle.
+        let collecting = matches!(self.job[i], Job::Gather(k) if self.stock[k] > 0);
+        if phase == 0 && self.load[i] == 0 && !collecting {
+            a.auto += 1;
+        }
+        let hit = a.rng.unit() < quality;
+        // Hub returns and misses go back into the contested neutral zone.
+        self.stock[(a.rng.next() % 6) as usize] += 1;
+        if hit {
+            s.flow[3] += u32::from(self.reopened[i / 3]);
+            s.credit(
+                self.game,
+                self.game.rebuilt.unwrap().fuel,
+                phase,
+                &mut a.rng,
+            );
+        }
+        hit
+    }
+
+    fn primary(
+        &mut self,
+        i: usize,
+        a: &mut Agent,
+        body: Body,
+        plan: Plan,
+        s: &mut Score,
+        phase: usize,
+    ) -> &'static str {
         if (body.p - plan.target).len() > 0.4 || body.v.len() > 0.8 {
             return "drive";
         }
-        if plan.yaw.is_some_and(|y| wrap(y - body.yaw).abs() > 0.14) {
+        if !plan.pickup && plan.yaw.is_some_and(|y| wrap(y - body.yaw).abs() > 0.14) {
             return "align";
         }
         let b = a.profile;
@@ -301,14 +375,7 @@ impl<'a> World<'a> {
             Job::Feed(_) => (b.shooter, "passing"),
             Job::Idle => return "idle",
         };
-        let pace = 0.7 + 0.25 * a.driver.skill + 0.1 * a.driver.risk;
-        self.progress[i] += DT * rate * pace
-            / (1.
-                + if phase == 0 {
-                    0.
-                } else {
-                    0.5 * b.delay * rate / b.hopper as f64
-                });
+        self.progress[i] += increment(a, phase, rate);
         if self.progress[i] < 1. {
             return event;
         }
@@ -336,16 +403,7 @@ impl<'a> World<'a> {
                 }
             }
             Job::Fire => {
-                self.load[i] -= 1;
-                if phase == 0 && self.load[i] == 0 {
-                    a.auto += 1;
-                }
-                let hit = a.rng.unit() < b.quality;
-                // Hub returns and misses go back into the contested neutral zone.
-                self.stock[(a.rng.next() % 6) as usize] += 1;
-                if hit {
-                    s.flow[3] += u32::from(self.reopened[i / 3]);
-                    s.credit(self.game, plan.step.id, phase, &mut a.rng);
+                if self.fire(i, a, s, phase, b.quality) {
                     "hit"
                 } else {
                     "miss"
@@ -356,10 +414,132 @@ impl<'a> World<'a> {
     }
 }
 
+fn increment(a: &Agent, phase: usize, rate: f64) -> f64 {
+    let b = a.profile;
+    let pace = 0.7 + 0.25 * a.driver.skill + 0.1 * a.driver.risk;
+    DT * rate * pace
+        / (1.
+            + if phase == 0 {
+                0.
+            } else {
+                0.5 * b.delay * rate / b.hopper as f64
+            })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     const SEASON: &str = include_str!("../../games/2026-strategy.game");
+
+    #[test]
+    fn concurrent_replay_preserves_inventory_and_live_windows() {
+        let source = format!("{SEASON}\noverlap robot P10 3.6 1.5 0.2");
+        check_overlap_trace(&source, "0");
+        // Leave home stock for teleop by stopping auto after the preload.
+        check_overlap_trace(&source.replace("P10 fuel:2,fuel:2", "P10 fuel:2"), "1");
+    }
+
+    fn check_overlap_trace(source: &str, expected_phase: &str) {
+        let g = parse(source);
+        let mut trace = Vec::new();
+        let scores = simulate(&g, [0; 6], 42, Some(&mut trace));
+        let mut loads = [8; 6];
+        let mut stock = 0;
+        let mut hits = [0; 2];
+        let mut combined = 0;
+        let mut off = false;
+        for row in std::str::from_utf8(&trace).unwrap().lines().skip(1) {
+            let x = row.split(',').collect::<Vec<_>>();
+            let i = number(x[2]) as usize;
+            if i == 0 {
+                stock = x[16].split('|').map(number).sum::<u32>();
+            }
+            let qty = number(x[14]);
+            assert!(qty <= g.robots[0].usable_capacity(&g));
+            if x[8] == "fuel" {
+                off |= x[15] == "false";
+                if matches!(x[9], "pickup+hit" | "pickup+miss") {
+                    combined += usize::from(x[1] == expected_phase);
+                    assert!(loads[i] > 0);
+                    assert_eq!(qty, loads[i]);
+                }
+                if x[9].ends_with("hit") || x[9].ends_with("miss") {
+                    assert_eq!(x[15], "true");
+                    hits[i / 3] += u32::from(x[9].ends_with("hit"));
+                }
+            }
+            loads[i] = qty;
+            if i == 5 {
+                assert_eq!(stock + loads.iter().sum::<u32>(), 504);
+            }
+        }
+        assert!(combined > 0 && off);
+        assert_eq!(hits, scores.map(|s| s.hits[g.rebuilt.unwrap().fuel]));
+    }
+
+    #[test]
+    fn overlap_requires_loaded_aligned_live_shot_in_range() {
+        let mut g = parse(include_str!("../../games/2026-overlap.game"));
+        assert!(g.catalog.named("AutoFuel+Hopper+Intake").overlap.is_none());
+        let mut bot = g.catalog.named("AutoFuel+Hopper+Intake+Concurrent");
+        bot.quality = 1.;
+        bot.overlap.as_mut().unwrap().loss = 1.;
+        g.robots[0] = bot;
+        let mut w = World::new(&g);
+        let mut a = Agent {
+            profile: &g.robots[0],
+            driver: g.field.as_ref().unwrap().drivers[&0],
+            auto: 0,
+            cargo: 0,
+            finishing: false,
+            done: false,
+            current: None,
+            progress: 0,
+            rng: Random(1),
+            jitter: 1.,
+        };
+        let mut score = empty_score(&g);
+        let pos = w.pos[6];
+        let plan = Plan {
+            target: pos,
+            yaw: Some(0.),
+            step: g.robots[0].tele[0],
+            pickup: true,
+            ticks: 0,
+            lost_ticks: 0,
+        };
+        w.job[0] = Job::Gather(6);
+        w.aiming[0] = true;
+        let mut tick = |p, speed, yaw, live, load| {
+            w.live[0] = live;
+            w.load[0] = load;
+            w.shooting[0] = 0.99;
+            w.progress[0] = 0.99;
+            let body = Body {
+                p,
+                v: V(speed, 0.),
+                yaw,
+                omega: 0.,
+            };
+            w.act(0, &mut a, body, plan, &mut score, 1)
+        };
+        assert_eq!(tick(pos, 0., 0., true, 0), "pickup");
+        assert_eq!(tick(pos, 0., 0., false, 1), "pickup");
+        assert_eq!(tick(pos, 0., 1., true, 1), "pickup");
+        assert_eq!(tick(V(8., 4.), 0., 0., true, 1), "drive");
+        assert_eq!(tick(pos, 1.6, 0., true, 1), "drive");
+        assert_eq!(tick(pos, 1.5, 0., true, 1), "miss");
+        assert_eq!(tick(pos, 0., 0., true, 1), "pickup+hit");
+        assert_eq!(score.points, 1);
+        w.load[0] = 1;
+        w.fire(0, &mut a, &mut score, 0, 1.);
+        assert_eq!(a.auto, 0);
+        w.stock[6] = 0;
+        w.load[0] = 1;
+        w.fire(0, &mut a, &mut score, 0, 1.);
+        assert_eq!(a.auto, 1);
+    }
+
     #[test]
     fn supplier_conserves_stock_and_never_scores_when_off() {
         let mut g = parse(SEASON);

@@ -22,9 +22,16 @@ struct Step {
     time: u32,
     p: f64,
 }
+#[derive(Clone, Copy)]
+struct Overlap {
+    radius: f64,
+    speed: f64,
+    loss: f64,
+}
 #[derive(Clone)]
 struct Robot {
     climb_mode: Option<u32>,
+    overlap: Option<Overlap>,
     hopper: u32,
     intake: f64,
     shooter: f64,
@@ -203,6 +210,7 @@ fn parse(src: &str) -> Game {
                 assert!(!g.robots.iter().any(|r| r.name == *name));
                 g.robots.push(Robot {
                     climb_mode: None,
+                    overlap: None,
                     hopper: 8,
                     intake: 2.,
                     shooter: 2.,
@@ -236,6 +244,28 @@ fn parse(src: &str) -> Game {
                     (1..=100).contains(&p[0]) && p[1] <= 25 && p[2] <= 1 && p[3] <= 1 && p[4] <= 2
                 );
                 g.strategy = Some([p; 2])
+            }
+            ["overlap", kind, name, radius, speed, loss] => {
+                assert!(g.strategy.is_some(), "declare strategy before overlap");
+                let spec = Overlap {
+                    radius: radius.parse().unwrap(),
+                    speed: speed.parse().unwrap(),
+                    loss: prob(loss),
+                };
+                assert!(spec.radius.is_finite() && spec.radius >= 0.4);
+                assert!(spec.speed.is_finite() && spec.speed > 0.);
+                match *kind {
+                    "robot" => {
+                        let bot = g
+                            .robots
+                            .iter_mut()
+                            .find(|b| b.name == *name)
+                            .expect("unknown robot");
+                        assert!(bot.overlap.replace(spec).is_none(), "duplicate overlap");
+                    }
+                    "capability" => g.catalog.overlap(name, spec),
+                    _ => panic!("overlap requires robot or capability"),
+                }
             }
             ["flow", name, capacity, intake, shoot] => {
                 let b = g.robots.iter_mut().find(|b| b.name == *name).unwrap();

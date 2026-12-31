@@ -851,7 +851,7 @@ fn run(
                 if let Some(p) = plans[k] {
                     if agents[k].finishing {
                         obs.finishes += u32::from(events[k] == "hit");
-                    } else if matches!(events[k], "hit" | "miss") {
+                    } else if matches!(events[k], "hit" | "miss" | "pickup+hit" | "pickup+miss") {
                         obs.attempts[p.step.id][usize::from(t >= ticks / 2)] += 1;
                         if *first_attempt.get_or_insert(p.step.id) != p.step.id && !varied {
                             varied = true;

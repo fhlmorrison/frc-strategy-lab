@@ -8,6 +8,7 @@ pub(super) struct Catalog {
 }
 struct Capability {
     usage: HashMap<String, f64>,
+    overlap: Option<Overlap>,
     upgrade: [u32; 3],
     kg: f64,
     loss: f64,
@@ -41,6 +42,7 @@ impl Catalog {
         };
         self.options.push(Capability {
             usage: HashMap::new(),
+            overlap: None,
             upgrade: [0; 3],
             kg: 0.,
             loss: 0.,
@@ -66,6 +68,14 @@ impl Catalog {
             .find(|c| c.name == name)
             .expect("unknown capability");
         assert!(c.usage.insert(key.into(), value).is_none());
+    }
+    pub fn overlap(&mut self, name: &str, spec: Overlap) {
+        let c = self
+            .options
+            .iter_mut()
+            .find(|c| c.name == name)
+            .expect("unknown capability");
+        assert!(c.overlap.replace(spec).is_none(), "duplicate overlap");
     }
     pub fn upgrade(&mut self, name: &str, h: u32, i: u32, s: u32) {
         assert!(h <= 504 && i <= 20 && s <= 20);
@@ -114,6 +124,7 @@ impl Catalog {
             }
             groups.push(c.group.clone());
             names.push(c.name.as_str());
+            bot.overlap = c.overlap.or(bot.overlap);
             bot.hopper += c.upgrade[0];
             bot.intake += c.upgrade[1] as f64;
             bot.shooter += c.upgrade[2] as f64;

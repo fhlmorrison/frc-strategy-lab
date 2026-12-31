@@ -2,6 +2,8 @@
 
 **Protect hopper capacity first.** The design decision and the in-match decision differ. For a robot already carrying a climber, the space is gone even if it spends the entire endgame shooting.
 
+The [concurrent intake and shooting study](OVERLAP.md) compares the same hardware with independent intake and shooter clocks enabled.
+
 ## Climber tradeoffs
 
 The [paired study](climbs26.csv) used 500 identical match contexts per row, changing one robot at a time. The default partner and opponent policies were situational. The Hopper build alone averaged 2.632 RP. With the same hopper upgrade, each climbing option earned less even when left unused.
