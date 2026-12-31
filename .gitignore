@@ -9,3 +9,10 @@ __pycache__/
 /.agents/
 /.env*
 /runs/
+
+# Robot designs and per-robot CAD recipes stay local.
+/cad/
+/concepts/*
+!/concepts/__init__.py
+!/concepts/__main__.py
+!/concepts/README.md

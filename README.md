@@ -20,6 +20,10 @@ cargo run --release -- games/2025.game 1 42 High,Flex,Net,Low,Algae,Net > trace.
 
 Arguments are season file, trials per lineup and integer seed. Defaults are games/2025.game, 1000 and 42. The simulator evaluates every unordered three-robot lineup including repeats. Each faces the same seeded schedule of independently sampled, uniformly distributed opponents. Opponent and focal alliance use separate random streams. Robot rows average alliance results with that robot fixed and two independent uniform partner draws. Score and against include opponent transfers. Win percentage excludes ties from wins but includes them in the denominator. Bonus columns report percent earned. Sort mean_rp for qualification strategy. For 5,000 trials, individual lineup win estimates have up to roughly ±1.4 percentage points of sampling error at 95% confidence before selection. Model uncertainty can be much larger.
 
+## Robot architecture
+
+[Build a SolidCraft concept](concepts/README.md) from a simulation profile. Run `python3 -m concepts brief games/2025.game Flex` to see the design targets. The [workflow guide](concepts/README.md) explains how to create a local recipe and generate CAD, a STEP file, a render and an annotated sheet.
+
 ## Physics and driver tuning
 
 A fourth argument selects one match by six profile names in station order (first three vs last three). The trial count is ignored in this mode. The trace contains six rows per 50 ms tick, after contact resolution and scoring. Phase 0 is auto and phase 1 is teleop. Positions are metres from the field corner. The intaking and scoring events mark time at the source and target. A pickup event acquires the piece for the named scoring action. Hit and miss mark completed attempts. Contact indicates robot contact during the tick. Use the same seed and order for repeatable comparisons.

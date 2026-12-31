@@ -2,6 +2,10 @@
 
 Help an FRC team decide what to build, what to leave out, and what to prototype first. The project combines a Rust match engine, a Python study runner and a local replay dashboard. Work from the repository root.
 
+## Robot architecture and CAD
+
+When asked to turn a simulation robot into a design, model or render, follow [the concept workflow](concepts/README.md). Run the profile brief, check manual constraints, author a matching recipe if missing, build and inspect the outputs, then deliver the annotated sheet, CAD files and assumptions. Preserve existing concepts.
+
 ## When a new manual arrives
 
 Read [the game implementation guide](kickoff/IMPLEMENTATION.md) and [the kickoff field guide](kickoff/README.md). Treat the supplied revision and applicable official updates as the source of game rules. The practice files are fictional. No 2027 rules are assumed here.
